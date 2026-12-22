@@ -20,6 +20,7 @@ rm -rf dist
 mkdir -p dist/assets/vendor dist/config dist/cumzillaraptors/mint/data dist/cumzillaraptors/claim/data dist/mint dist/claim
 cp index.html dist/
 cp assets/cumz.css assets/cumzillaraptor116.svg assets/cumzillaraptor-transparent.png assets/Chewy-Regular.ttf dist/assets/
+cp assets/arcade-home.css assets/arcade-home.js assets/BarlowCondensed-BlackItalic.woff2 assets/BarlowCondensed-OFL.txt dist/assets/
 cp assets/vendor/*.js dist/assets/vendor/
 cp ${configFile} dist/config/site.js
 cp cumzillaraptors/mint/index.html dist/cumzillaraptors/mint/

@@ -14,15 +14,12 @@ test('launch instant is literal EST (UTC-5)', () => {
   assert.equal(new Date(target).toISOString(), '2026-09-26T04:59:59.000Z');
 });
 
-test('homepage mint button shows the literal 💦ing Soon label, not a countdown', async () => {
+test('homepage does not run a mint countdown or imply the mint is live', async () => {
   const source = await readFile(new URL('index.html', root), 'utf8');
-  assert.match(source, /<span id="mint-status">💦ing Soon<\/span>/);
   assert.doesNotMatch(source, /LAUNCH_AT|mintCountdown|MINT NOW|id="mint-countdown"/);
-  const buttonRule = source.match(/\.btn-mint-now\s*\{([\s\S]*?)\}/)?.[1] || '';
-  assert.doesNotMatch(buttonRule, /text-transform/, 'the label must render as written (💦ing Soon)');
 });
 
-test('worker serves the countdown homepage instead of redirecting apex', async () => {
+test('worker serves the homepage instead of redirecting apex', async () => {
   const source = await readFile(new URL('worker.js', root), 'utf8');
   assert.match(source, /const SITE_LIVE = true/);
 });
