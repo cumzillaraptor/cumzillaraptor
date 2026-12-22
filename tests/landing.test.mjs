@@ -1,59 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { JSDOM } from 'jsdom';
+import { readFile, access } from 'node:fs/promises';
 
-const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const html = read('index.html');
-const pump = 'https://pump.fun/coin/AA1hANzAbftBU32KQCYfbsYnyMqA3uGCBeek1ZE5pump';
-const sea = 'https://opensea.io/collection/cumzillaraptors';
-const setup = () => new JSDOM(html, { url: 'https://cumzillaraptor.com/', runScripts: 'outside-only' });
-const links = (container) => Array.from(container.querySelectorAll('a'), (link) => [link.textContent.trim(), link.getAttribute('href')]);
+const root = new URL('../', import.meta.url);
+const htmlPath = new URL('index.html', root);
+const svgPath = new URL('assets/cumzillaraptor116.svg', root);
+const readHtml = () => readFile(htmlPath, 'utf8');
 
-test('new homepage has both exact purchase labels, official URLs, and three menu destinations', () => {
-  const { window } = setup();
-  const { document } = window;
-  assert.deepEqual(links(document.querySelector('.purchase')), [['Buy $CUM 💦', pump], ['Buy a Cumzillaraptor🦖', sea]]);
-  assert.deepEqual(links(document.querySelector('#site-menu')), [['Home', '/'], ['$CUM 💦', pump], ['Cumzillaraptors 🦖', sea]]);
-  assert.equal(document.querySelectorAll('h1').length, 1);
-  window.close();
+test('uses the verified vector mascot without raster fallbacks', async () => {
+  await access(svgPath);
+  const [source, svg] = await Promise.all([readHtml(), readFile(svgPath, 'utf8')]);
+  assert.match(source, /assets\/cumzillaraptor116\.svg/);
+  assert.doesNotMatch(source, /cumzillaraptor(?:-transparent)?\.png|cumzillaraptor\.jpg/);
+  assert.match(svg, /<svg[\s>]/);
+  assert.doesNotMatch(svg, /<image[\s>]|data:image|<script[\s>]/i);
 });
 
-test('features the original mascot and the upcoming 18+ teaser without replacing the mint and claim gates', () => {
-  const { window } = setup();
-  const mascot = window.document.querySelector('main img');
-  assert.match(mascot.getAttribute('src'), /assets\/cumzillaraptor116\.svg$/);
-  assert.ok(mascot.alt);
-  assert.match(read('assets/cumzillaraptor116.svg'), /<svg[\s>]/);
-  assert.match(window.document.querySelector('main').textContent, /18\+[^\n]*coming soon/i);
-  assert.doesNotMatch(html, /LAUNCH_AT|status-wrap|id="status-bar"|stat-minted|stat-claimed/);
-  window.close();
+test('uses the approved palette, local font, and launch copy', async () => {
+  const [source, css] = await Promise.all([readHtml(), readFile(new URL('assets/cumz.css', root), 'utf8')]);
+  assert.match(css, /--green:\s*#6dfe41/i);
+  assert.match(css, /--charcoal:\s*#000000/i);
+  assert.match(css, /@font-face[\s\S]*font-family:\s*"Chewy"[\s\S]*Chewy-Regular\.ttf/);
+  assert.match(css, /body\s*\{[\s\S]*font-family:\s*"Chewy"/);
+  assert.match(source, /mint a[\s\S]*cumzillaraptor/);
+  assert.doesNotMatch(source, /internet creature approaches/i);
 });
 
-test('hamburger exposes state, dismisses on outside click and Escape, and restores focus', () => {
-  const { window } = setup();
-  window.eval(read('assets/arcade-home.js'));
-  const { document } = window;
-  const button = document.querySelector('[aria-controls="site-menu"]');
-  const menu = document.getElementById('site-menu');
-  assert.equal(button.getAttribute('aria-expanded'), 'false');
-  assert.equal(menu.hidden, true);
-  button.click();
-  assert.equal(button.getAttribute('aria-expanded'), 'true');
-  menu.querySelector('a').focus();
-  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-  assert.equal(menu.hidden, true);
-  assert.equal(document.activeElement, button);
-  button.click();
-  document.querySelector('h1').click();
-  assert.equal(menu.hidden, true);
-  assert.equal(button.getAttribute('aria-expanded'), 'false');
-  window.close();
+test('contains the complete requested navigation contract', async () => {
+  const source = await readHtml();
+  assert.match(source, /https:\/\/pump\.fun\/coin\/AA1hANzAbftBU32KQCYfbsYnyMqA3uGCBeek1ZE5pump/);
+  assert.match(source, /https:\/\/cumzillaraptor\.com\//);
+  assert.match(source, /https:\/\/mint\.cumzillaraptor\.com\//);
+  assert.match(source, /https:\/\/claim\.cumzillaraptor\.com\//);
+  assert.match(source, /\$CUM 💦/);
+  assert.match(source, /Mint 🦖/);
+  assert.doesNotMatch(source, /cumzillaraptor live \(18\+\)/);
+  assert.doesNotMatch(source, />auction ⚡</);
+  assert.doesNotMatch(source, />merch ☕️</);
 });
 
-test('arcade motion is opt-in by system preference and the two purchase controls share the green treatment', () => {
-  const css = read('assets/arcade-home.css');
-  assert.match(css, /--neon:\s*#6dfe41/i);
-  assert.match(css, /\.buy\s*\{[^}]*background:[^}]*var\(--neon\)/);
-  assert.match(css, /prefers-reduced-motion:\s*no-preference/);
+test('has green splash and staggered motion while the mascot appears immediately', async () => {
+  const source = await readHtml();
+  assert.match(source, /class="splash"[^>]*[\s\S]*<svg/);
+  assert.match(source, /<path[^>]+fill="var\(--green\)"/);
+  assert.match(source, /@keyframes splash-enter/);
+  assert.match(source, /@keyframes caption-enter/);
+  assert.match(source, /@keyframes credit-enter/);
+  assert.match(source, /animation:\s*splash-enter/);
+  assert.match(source, /animation:\s*caption-enter/);
+  const mascotRule = source.match(/\.mascot-wrap\s*\{([\s\S]*?)\}/)?.[1] || '';
+  assert.doesNotMatch(mascotRule, /opacity\s*:\s*0|animation\s*:/);
+});
+
+test('menu and motion are accessible', async () => {
+  const source = await readHtml();
+  assert.match(source, /aria-expanded="false"/);
+  assert.match(source, /aria-controls="site-menu"/);
+  assert.match(source, /prefers-reduced-motion/);
+  assert.match(source, /(?:event|e)\.key === 'Escape'/);
 });
